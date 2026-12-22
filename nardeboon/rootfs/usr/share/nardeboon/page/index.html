@@ -73,7 +73,7 @@ const WORDS = {
 		approve: "Approve it once, on this device's page in the dashboard.",
 		dashboard: "Open the dashboard",
 		warnings: "Something isn't right",
-		help: "Help", version: "Version {version}",
+		help: "Help", guide: "https://nardeboon.io/docs/install/home-assistant", version: "Version {version}",
 		problems: {
 			pending: "This device is waiting for an admin to approve it",
 			disabled: "An admin disabled this device",
@@ -105,7 +105,7 @@ const WORDS = {
 		approve: "یک بار در داشبورد، در صفحه‌ی همین دستگاه، تأییدش کنید.",
 		dashboard: "باز کردن داشبورد",
 		warnings: "یک چیز درست نیست",
-		help: "راهنما", version: "نسخه‌ی {version}",
+		help: "راهنما", guide: "https://nardeboon.io/fa/docs/install/home-assistant", version: "نسخه‌ی {version}",
 		problems: {
 			pending: "این دستگاه منتظر تأیید یک ادمین است",
 			disabled: "یک ادمین این دستگاه را غیرفعال کرده است",
@@ -222,7 +222,7 @@ async function ask(query = "") {
 	if (now !== shown) {
 		shown = now
 		fill("view", ...view(s))
-		fill("foot", link("https://nardeboon.io/docs", words.help), ...(s.version ? [el("span", {}, say(words.version, s))] : []))
+		fill("foot", link(words.guide, words.help), ...(s.version ? [el("span", {}, say(words.version, s))] : []))
 	}
 	timer = setTimeout(() => document.hidden || ask(), s.state === "running" ? 10000 : 2000)
 }
