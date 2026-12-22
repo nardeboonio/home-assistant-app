@@ -19,7 +19,7 @@
 
 [The guide](nardeboon/DOCS.md) has the rest: your phone, the other devices in your home, and the exit node.
 
-It needs Home Assistant with apps, such as Home Assistant OS, on a 64-bit machine: a Raspberry Pi 3 or later, a PC or a virtual machine (`aarch64`, `amd64`). For Home Assistant Container, use [Nardeboon's Docker image](https://github.com/nardeboonio/docker).
+It needs Home Assistant with apps, such as Home Assistant OS, on a 64-bit machine: a Raspberry Pi 3 or later, a PC or a virtual machine (`aarch64`, `amd64`). For Home Assistant Container, run [Nardeboon's Docker image](https://github.com/nardeboonio/docker) on the same machine, with `--network host`.
 
 ## How it's made
 
