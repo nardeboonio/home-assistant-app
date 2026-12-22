@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nardeboon</title>
+<style>
+	:root {
+		color-scheme: light;
+		--back: #f8fafd; --card: #fff; --text: #122335; --quiet: #475768; --line: #e0e7ef;
+		--brand: #186f80; --on-brand: #fff; --link: #12879c;
+		--good: #1a7f4b; --wait: #b95813; --bad: #b42318;
+	}
+	* { box-sizing: border-box; margin: 0; }
+	body { background: var(--back); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px 16px 48px; }
+	main { max-width: 560px; margin: 0 auto; }
+	header { display: flex; align-items: center; gap: 10px; color: var(--brand); margin-bottom: 16px; direction: ltr; }
+	header svg { width: 25px; height: 27px; flex: none; }
+	header strong { font-size: 20px; line-height: 1; }
+	section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 12px; }
+	h1, h2 { font-size: 18px; line-height: 1.4; font-weight: 600; }
+	h1 { display: flex; align-items: baseline; gap: 10px; }
+	h1::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+	h1.good::before { color: var(--good); } h1.wait::before { color: var(--wait); } h1.bad::before { color: var(--bad); }
+	p { color: var(--quiet); margin-top: 6px; }
+	a { color: var(--link); }
+	a:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+	.action { display: inline-block; margin-top: 16px; padding: 10px 22px; border: 0; border-radius: 8px; background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+	ul { list-style: none; padding: 0; margin-top: 12px; }
+	li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+	li:last-child { padding-bottom: 0; }
+	ul + p { margin-top: 16px; }
+	.good { color: var(--good); } .wait { color: var(--wait); } h1.good, h1.wait, h1.bad { color: inherit; }
+	bdi { unicode-bidi: isolate; }
+	footer { color: var(--quiet); font-size: 14px; margin-top: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+</style>
+<style id="dark" media="(prefers-color-scheme: dark)">
+	:root {
+		color-scheme: dark;
+		--back: #111418; --card: #1c2127; --text: #f0f4f9; --quiet: #a9b4c0; --line: #2c343d;
+		--brand: #57bdcf; --on-brand: #07313d; --link: #8ad6e2;
+		--good: #5fd39a; --wait: #ffbd74; --bad: #ff9a8f;
+	}
+</style>
+</head>
+<body>
+<main>
+	<header>
+		<svg viewBox="0 0 393.87 430.2" aria-hidden="true"><path fill="currentColor" d="M82.5 36 87.33 14.12C89.15 5.87 96.46 0 104.9 0H278.94C290.44 0 298.99 10.64 296.52 21.88L293.62 35L293.4 36L275.32 118L267.38 154L251.51 226L243.57 262L229.9 324L221.96 360L209.68 415.68C208.04 423.96 200.73 430.2 191.97 430.2C181.99 430.2 173.9 422.11 173.9 412.13C173.9 410.66 174.08 409.23 174.41 407.86L184.96 360H48.06L35.78 415.68C34.14 423.96 26.83 430.2 18.07 430.2C8.09 430.2 0 422.11 0 412.13C0 410.66 0.18 409.23 0.51 407.87L11.06 360L19 324L32.67 262L40.61 226L56.48 154L64.42 118ZM302 37.83 360.98 276.7 369.87 312.7 393.25 407.41C393.66 408.92 393.87 410.5 393.87 412.13C393.87 422.11 385.79 430.2 375.81 430.2C367.19 430.2 359.99 424.17 358.18 416.1L332.65 312.7H241.39L249.33 276.7H323.76L284.44 117.45ZM238.32 118 256.4 36H119.5L101.42 118ZM214.51 226 230.38 154H93.48L77.61 226ZM192.9 324 206.57 262H69.67L56 324Z"/></svg>
+		<strong>Nardeboon</strong>
+	</header>
+	<div id="view" aria-live="polite"></div>
+	<footer id="foot"></footer>
+</main>
+<script>
+"use strict"
+const WORDS = {
+	en: {
+		starting: "Connecting…",
+		signIn: "Connect this Home Assistant",
+		signInLead: "Sign in to add it to your Nardeboon network. No account yet? You can make one on the same page: it's free for up to 10 devices.",
+		signInButton: "Sign in",
+		gettingLink: "Getting a sign-in link…",
+		askLink: "Sign in instead",
+		connected: "Connected to {network}",
+		reach: "Open Home Assistant from anywhere",
+		reachLead: "On any device that is on this network too, open one of these. For the Home Assistant app on your phone, see this app's Documentation tab.",
+		getApp: "Get Nardeboon for your other devices",
+		home: "The rest of your home",
+		homeOff: "To reach a camera, a NAS or your router's page as well, turn on “Share your home network” in this app's Configuration tab, save, and restart the app.",
+		homeOn: "Your other devices reach these through this one.",
+		exit: "Exit node",
+		exitLead: "Your other devices can use your home's internet from wherever they are.",
+		approved: "Approved", waiting: "Waiting for approval", paused: "Paused: not in your plan",
+		approve: "Approve it once, on this device's page in the dashboard.",
+		dashboard: "Open the dashboard",
+		warnings: "Something isn't right",
+		help: "Help", version: "Version {version}",
+		problems: {
+			pending: "This device is waiting for an admin to approve it",
+			disabled: "An admin disabled this device",
+			paused: "This device is paused, by its plan's device limit or an admin",
+			replaced: "This device connected from somewhere else",
+			limit_devices: "This network's plan has no room for more devices",
+			invalid_auth_key: ["This auth key isn't valid", "Copy it from the dashboard again into this app's Configuration tab, or sign in here."],
+			login_declined: "Whoever opened the sign-in link turned this device away",
+			machine_in_another_network: "This device already belongs to another network",
+		},
+	},
+	fa: {
+		starting: "در حال اتصال…",
+		signIn: "Home Assistant را وصل کنید",
+		signInLead: "وارد شوید تا به شبکه‌ی نردبونتان اضافه شود. هنوز حساب ندارید؟ در همان صفحه بسازید؛ تا ۱۰ دستگاه رایگان است.",
+		signInButton: "ورود",
+		gettingLink: "در حال گرفتن لینک ورود…",
+		askLink: "به‌جایش وارد شوید",
+		connected: "متصل به {network}",
+		reach: "باز کردن Home Assistant از هر جا",
+		reachLead: "روی هر دستگاهی که در همین شبکه است، یکی از این آدرس‌ها را باز کنید. برای اپ Home Assistant گوشی، تب Documentation همین اپ را ببینید.",
+		getApp: "نردبون برای دستگاه‌های دیگرتان",
+		home: "بقیه‌ی خانه",
+		homeOff: "برای رسیدن به دوربین، NAS یا صفحه‌ی مودم هم، در تب Configuration همین اپ «اشتراک شبکه‌ی خانه» را روشن و ذخیره کنید و اپ را یک بار restart کنید.",
+		homeOn: "دستگاه‌های دیگرتان از طریق این دستگاه به این‌ها می‌رسند.",
+		exit: "نود خروجی",
+		exitLead: "دستگاه‌های دیگرتان هر جا باشند می‌توانند از اینترنت خانه‌تان استفاده کنند.",
+		approved: "تأیید شده", waiting: "منتظر تأیید", paused: "متوقف: در پلن شما نیست",
+		approve: "یک بار در داشبورد، در صفحه‌ی همین دستگاه، تأییدش کنید.",
+		dashboard: "باز کردن داشبورد",
+		warnings: "یک چیز درست نیست",
+		help: "راهنما", version: "نسخه‌ی {version}",
+		problems: {
+			pending: "این دستگاه منتظر تأیید یک ادمین است",
+			disabled: "یک ادمین این دستگاه را غیرفعال کرده است",
+			paused: "این دستگاه متوقف شده است، به‌خاطر سقف دستگاه‌های پلن یا به دست یک ادمین",
+			replaced: "این دستگاه از جای دیگری وصل شده است",
+			limit_devices: "پلن این شبکه جای دستگاه بیشتری ندارد",
+			invalid_auth_key: ["این کلید احراز هویت معتبر نیست", "آن را دوباره از داشبورد در تب Configuration همین اپ کپی کنید، یا همین‌جا وارد شوید."],
+			login_declined: "کسی که لینک ورود را باز کرد این دستگاه را نپذیرفت",
+			machine_in_another_network: "این دستگاه از قبل عضو شبکه‌ی دیگری است",
+		},
+	},
+}
+
+// Home Assistant's own language and its light or dark, where this page can see
+// them; else the browser's.
+let language = navigator.language
+try {
+	const outside = parent.document.documentElement
+	language = outside.lang || language
+	const back = document.createElement("i")
+	back.style.color = parent.getComputedStyle(outside).getPropertyValue("--primary-background-color").trim()
+	if (back.style.color) {
+		document.body.append(back)
+		const [red, green, blue] = getComputedStyle(back).color.match(/[\d.]+/g)
+		document.getElementById("dark").media = red * 0.3 + green * 0.59 + blue * 0.11 < 128 ? "all" : "not all"
+		back.remove()
+	}
+} catch {}
+const lang = language.toLowerCase().startsWith("fa") ? "fa" : "en"
+const words = WORDS[lang]
+document.documentElement.lang = lang
+document.documentElement.dir = lang === "fa" ? "rtl" : "ltr"
+
+const say = (text, values = {}) => text.replace(/{(\w+)}/g, (_, name) => `\u2068${values[name]}\u2069`)
+function el(tag, props = {}, ...children) {
+	const node = Object.assign(document.createElement(tag), props)
+	node.append(...children)
+	return node
+}
+function fill(id, ...children) {
+	const node = document.getElementById(id)
+	node.textContent = ""
+	node.append(...children)
+}
+const link = (href, text, props = {}) => el("a", { href, target: "_blank", rel: "noopener", ...props }, text)
+const card = (...children) => el("section", {}, ...children)
+const row = (what, state) => el("li", {}, el("bdi", { dir: "ltr" }, what), el("span", { className: state === words.approved ? "good" : "wait" }, state))
+
+// Home Assistant on this node's address: on the port it was found on, else the
+// one this page came from.
+function homeAssistant(host, found) {
+	const [scheme, port] = (found || (location.port ? location.protocol + location.port : "http:8123")).split(":")
+	const own = `${scheme}://${host}` + (port === (scheme === "https" ? "443" : "80") ? "" : ":" + port)
+	const shown = link(own, "", { dir: "ltr" })
+	shown.append(...own.split(/(?=:\d)/).reduce((parts, part) => [...parts, el("wbr"), part], []))
+	return el("li", {}, shown)
+}
+
+function offers(s) {
+	const offer = (title, lead, what, rows) => {
+		const states = rows.map(([name, approved]) => [name, s.paused.includes(what) ? words.paused : approved ? words.approved : words.waiting])
+		const box = card(el("h2", {}, title), el("p", {}, lead), el("ul", {}, ...states.map(([name, state]) => row(name, state))))
+		if (states.some(([, state]) => state === words.waiting)) {
+			box.append(el("p", {}, words.approve, " ", link("https://app.nardeboon.io", words.dashboard)))
+		}
+		return box
+	}
+	const cards = [s.routes.length
+		? offer(words.home, words.homeOn, "subnet_routes", s.routes.map(r => [r.range, r.approved]))
+		: card(el("h2", {}, words.home), el("p", {}, words.homeOff))]
+	if (s.exit_node !== null) cards.push(offer(words.exit, words.exitLead, "exit_node", [[s.name, s.exit_node]]))
+	return cards
+}
+
+function view(s) {
+	const problem = s.problem
+	if (s.state === "running") {
+		const four = s.addresses.find(a => a.includes("."))
+		const hosts = [s.dns_name, four || (s.addresses[0] && `[${s.addresses[0]}]`)].filter(Boolean)
+		const cards = [
+			card(el("h1", { className: "good" }, el("span", {}, say(words.connected, s)))),
+			card(el("h2", {}, words.reach), el("p", {}, words.reachLead), el("ul", {}, ...hosts.map(host => homeAssistant(host, s.home_assistant))),
+				el("p", {}, link("https://nardeboon.io/download", words.getApp))),
+			...offers(s),
+		]
+		if (s.health.length) cards.push(card(el("h2", {}, words.warnings), ...s.health.map(h => el("p", { dir: "auto" }, h))))
+		return cards
+	}
+	if (s.auth_url) {
+		return [card(el("h1", { className: "wait" }, el("span", {}, words.signIn)), el("p", {}, words.signInLead),
+			link(s.auth_url, words.signInButton, { className: "action" }))]
+	}
+	if (problem && problem.code in words.problems) {
+		const [title, ...more] = [].concat(words.problems[problem.code])
+		const box = card(el("h1", { className: "bad" }, el("span", {}, title)), ...more.map(text => el("p", {}, text)))
+		if (s.state === "needs_login") {
+			box.append(el("button", { className: "action", type: "button", onclick: () => ask("?sign-in") }, words.askLink))
+		} else {
+			box.append(el("p", {}, link("https://app.nardeboon.io", words.dashboard)))
+		}
+		return [box]
+	}
+	const text = s.state === "needs_login" ? words.gettingLink : words.starting
+	return [card(el("h1", { className: "wait" }, el("span", {}, text)), ...s.health.map(h => el("p", { dir: "auto" }, h)))]
+}
+
+let shown = "", timer
+async function ask(query = "") {
+	clearTimeout(timer)
+	let s = { state: "starting" }
+	try { s = await (await fetch("cgi-bin/status" + query, { cache: "no-store" })).json() } catch {}
+	s = { health: [], routes: [], addresses: [], paused: [], exit_node: null, ...s }
+	const now = JSON.stringify(s)
+	if (now !== shown) {
+		shown = now
+		fill("view", ...view(s))
+		fill("foot", link("https://nardeboon.io/docs", words.help), ...(s.version ? [el("span", {}, say(words.version, s))] : []))
+	}
+	timer = setTimeout(() => document.hidden || ask(), s.state === "running" ? 10000 : 2000)
+}
+document.addEventListener("visibilitychange", () => document.hidden || ask())
+ask()
+</script>
+</body>
+</html>

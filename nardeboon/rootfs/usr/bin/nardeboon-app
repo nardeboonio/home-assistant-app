@@ -1,0 +1,168 @@
+#!/bin/sh
+# Nardeboon in Home Assistant: runs the node, signs it in, serves the app's
+# page, and lets what the node carries for others past Docker's own rules.
+set -u
+
+options=/data/options.json
+state=/data/nardeboond.state
+again=/run/nardeboon-sign-in # the page writes here when it needs a new link
+tunnel=nardeboon0
+
+say() { echo "nardeboon-app: $*"; }
+
+option() { jq -r --arg name "$1" '.[$name] // empty' "$options"; }
+on() { [ "$(option "$1")" = true ]; }
+flag() { if on "$1"; then echo true; else echo false; fi; }
+typed() { jq -r '.more_networks[]?' "$options"; }
+
+# home_ranges is the network this home is on: the one the way to the internet
+# goes through, so never Docker's own networks or another tunnel's.
+home_ranges() {
+	ip -4 route | awk '
+		{ dev = ""; for (i = 1; i < NF; i++) if ($i == "dev") dev = $(i + 1) }
+		$1 == "default" { home[dev] = 1; next }
+		/ scope link/ && $1 ~ /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.).*\// { range[++n] = $1; on[n] = dev }
+		END { for (i = 1; i <= n; i++) if (on[i] in home && !seen[range[i]]++) print range[i] }'
+}
+
+# offered prints all this node offers to reach for its network, comma-separated:
+# the home's network and the ranges typed in, for an admin to approve. It fails
+# while the home's network isn't up, as after a power cut that the router takes
+# longer to come back from: offering less would lose what an admin approved.
+offered() {
+	ranges=
+	if on home_network; then
+		ranges=$(home_ranges)
+		[ -n "$ranges" ] || return 1
+	fi
+	{
+		echo "$ranges"
+		typed
+	} | sed '/^$/d' | sort -u | paste -s -d , -
+}
+
+# carry adds, or removes, the rules for what the node carries for others:
+# Docker, which Home Assistant runs on, drops all it doesn't know on its way
+# through. They go in the chain Docker leaves for others' rules.
+carry() {
+	for family in iptables ip6tables; do
+		tool=$family-nft
+		if ! "$tool" -S DOCKER-USER >/dev/null 2>&1; then
+			# The older tool only where its tables are already in use: just
+			# asking it would make them.
+			grep -qs '^filter$' "/proc/net/$(echo "$family" | sed 's/tables/_tables/')_names" || continue
+			tool=$family-legacy
+			"$tool" -S DOCKER-USER >/dev/null 2>&1 || continue
+		fi
+		for rule in "-i $tunnel" "-o $tunnel -m conntrack --ctstate RELATED,ESTABLISHED"; do
+			# shellcheck disable=SC2086 # the rule is words, split on purpose
+			while "$tool" -D DOCKER-USER $rule -j ACCEPT 2>/dev/null; do :; done
+			[ "$1" = add ] || continue
+			# shellcheck disable=SC2086
+			"$tool" -I DOCKER-USER $rule -j ACCEPT || say "couldn't let the home's traffic past Docker's rules ($tool)"
+		done
+	done
+}
+
+# supervisor asks Home Assistant's Supervisor what every app may ask it: on the
+# socket it gives each app or, where it's too old for that, with a token.
+supervisor() {
+	if [ -S "${SUPERVISOR_SOCKET:-}" ]; then
+		curl -sf -m 10 --unix-socket "$SUPERVISOR_SOCKET" "http://supervisor/$1"
+	else
+		echo "Authorization: Bearer ${SUPERVISOR_TOKEN:-}" | curl -sf -m 10 -H @- "http://supervisor/$1"
+	fi
+}
+supervised() { [ -n "${SUPERVISOR_SOCKET:-}${SUPERVISOR_TOKEN:-}" ]; }
+
+answers() { nardeboon status --json 2>/dev/null | grep -q '"ok":true'; }
+signed_out() { nardeboon status --json 2>/dev/null | jq -e '.data.state == "needs_login"' >/dev/null; }
+
+# connect signs the node in and sets what it offers, then waits for the page
+# to ask for a new sign-in link: one works for ten minutes.
+connect() {
+	until answers; do sleep 0.5; done
+	# Home Assistant updates the app. A node that updated itself in here would
+	# be back at the image's version with the next restart.
+	nardeboon set auto-update off >/dev/null
+	name=$(option device_name)
+	if [ -z "$name" ] && supervised; then
+		# The machine's own name: the one this container goes by is the app's.
+		until name=$(supervisor info | jq -er '.data.hostname // "homeassistant"'); do sleep 5; done
+	fi
+	set -- up --hostname "${name:-homeassistant}" --accept-dns=false \
+		--accept-routes="$(flag accept_routes)" \
+		--advertise-exit-node="$(flag exit_node)"
+	if routes=$(offered); then
+		[ -z "$routes" ] || say "offering your network a way to: $routes"
+		set -- "$@" --advertise-routes="$routes"
+	else
+		say "your home's network isn't up yet: it's offered once it is. If it stays so, turn home_network off and type the range under more_networks"
+		{
+			until routes=$(offered); do sleep 5; done
+			say "offering your network a way to: $routes"
+			nardeboon set advertise-routes "$routes" >/dev/null
+		} &
+	fi
+	key=$(option auth_key)
+	if [ -n "$key" ] && signed_out; then
+		set -- "$@" --auth-key "$key"
+	fi
+	nardeboon "$@"
+	while
+		! signed_out || say "to sign in, open this app's page: it always has a link that works"
+		read -r _ <"$again"
+	do
+		nardeboon login
+	done
+}
+
+# page serves the app's page, to Home Assistant alone (page.conf).
+page() {
+	supervised || return 0
+	until port=$(supervisor addons/self/info | jq -er .data.ingress_port); do sleep 5; done
+	while :; do
+		httpd -f -p "172.30.32.1:$port" -h /usr/share/nardeboon/page -c /etc/nardeboon-page.conf
+		sleep 5
+	done
+}
+
+rm -f "$again"
+mkfifo -m 600 "$again"
+
+carry remove
+if on home_network || on exit_node || [ -n "$(typed)" ]; then
+	carry add
+fi
+
+connect &
+connecting=$!
+page &
+
+node=
+stopping=
+# Whoever waits for the node to answer goes first, so nothing says it's gone.
+trap 'stopping=yes; kill "$connecting" 2>/dev/null; pkill -x nardeboon; [ -z "$node" ] || kill -TERM "$node" 2>/dev/null' TERM INT
+
+level=$(option log_level)
+while [ -z "$stopping" ]; do
+	# shellcheck disable=SC2086 # NB_DAEMON_ARGS is flags, split on purpose
+	nardeboond --state "$state" --log-level "${level:-info}" ${NB_DAEMON_ARGS:-} &
+	node=$!
+	[ -z "$stopping" ] || kill -TERM "$node"
+	# A signal ends the wait, not the node, which puts its routes back first.
+	wait "$node"
+	code=$?
+	while kill -0 "$node" 2>/dev/null; do
+		wait "$node"
+		code=$?
+	done
+	[ -z "$stopping" ] || break
+	# Nobody may be home to start it again.
+	say "the node ended by itself (code $code): starting it again"
+	sleep 5
+done
+
+carry remove
+[ "${code:-0}" -eq 0 ] || nardeboond --cleanup --state "$state"
+exit "${code:-0}"

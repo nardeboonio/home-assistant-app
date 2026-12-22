@@ -1,0 +1,34 @@
+configuration:
+  home_network:
+    name: Share your home network
+    description: >-
+      Let your other devices reach what's on your home network too: cameras, a
+      NAS, your router's page. Approve it once in Nardeboon's dashboard.
+  exit_node:
+    name: Offer as an exit node
+    description: >-
+      Let your other devices use your home's internet, wherever they are.
+      Approve it once in Nardeboon's dashboard.
+  accept_routes:
+    name: Use subnet routes
+    description: >-
+      Reach the networks other devices share. Turn it on only if Home Assistant
+      itself needs something there.
+  more_networks:
+    name: More networks to share
+    description: >-
+      Other networks this machine can reach, such as a VLAN for cameras:
+      192.168.20.0/24
+  device_name:
+    name: Device name
+    description: >-
+      Its name in your network, and in its address there. Left empty, it's this
+      machine's own name, usually homeassistant.
+  auth_key:
+    name: Auth key
+    description: >-
+      Joins your network without the sign-in page. You make one in Nardeboon's
+      dashboard. It's needed only the first time: clear it afterwards.
+  log_level:
+    name: Log level
+    description: How much the log says. Left empty, it's info.

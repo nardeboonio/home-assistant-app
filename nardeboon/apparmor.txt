@@ -1,0 +1,32 @@
+#include <tunables/global>
+
+profile nardeboon flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # Its own programs and files
+  / r,
+  /{,usr/}{bin,sbin}/** rix,
+  /{,usr/}lib/** mr,
+  /etc/** r,
+  /usr/share/** r,
+  /usr/share/nardeboon/page/cgi-bin/* rix,
+
+  # What it keeps, and what it needs while it runs
+  /data/{,**} rwk,
+  /run/{,**} rwk,
+  /tmp/{,**} rwk,
+
+  # Its tunnel, routes and firewall rules
+  capability net_admin,
+  capability net_bind_service,
+  capability net_raw,
+  network,
+  /dev/net/tun rw,
+  @{PROC}/{,**} r,
+  /sys/class/{net,power_supply}/{,**} r,
+  /sys/devices/** r,
+  /sys/fs/cgroup/** r,
+
+  # Starting and stopping its own programs
+  signal (send, receive) peer=@{profile_name},
+}

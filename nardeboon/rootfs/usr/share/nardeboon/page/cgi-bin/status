@@ -1,0 +1,37 @@
+#!/bin/sh
+# How this node stands, for the app's page.
+status=$(nardeboon status --json 2>/dev/null)
+
+# home_assistant finds the port Home Assistant answers on, on this machine:
+# 8123, or 80 in new installs, with a certificate of its own or without.
+home_assistant() {
+	for own in http:8123 http:80 https:8123 https:443; do
+		curl -sk -m 2 "${own%:*}://127.0.0.1:${own#*:}/manifest.json" | grep -q '"Home Assistant"' && echo "$own" && return
+	done
+}
+own=
+if printf '%s' "$status" | jq -e '.data.state == "running"' >/dev/null 2>&1; then
+	own=$(home_assistant)
+fi
+
+printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n'
+printf '%s' "$status" | jq -ce --arg own "$own" '.data | {
+	state, version, problem, auth_url, home_assistant: $own,
+	health: (.health // []),
+	network: .network.name,
+	name: .self.name,
+	dns_name: .self.dns_name,
+	addresses: [(.self.addresses // [])[] | split("/")[0]],
+	routes: [.self.routes as $approved | (.advertised_routes // [])[] | {range: ., approved: (. as $r | $approved // [] | index($r) != null)}],
+	exit_node: (if .advertise_exit_node then (.self.exit_node // false) else null end),
+	paused: (.self.plan_paused // [])
+}' 2>/dev/null || echo '{"state":"starting"}'
+
+# A sign-in link works for ten minutes. While someone looks at the page there
+# is always one, unless the node was turned away for a reason they should see
+# first: then the page's button asks for it.
+if [ "${QUERY_STRING:-}" = sign-in ] || printf '%s' "$status" | jq -e '.data | (.auth_url // "") == "" and (
+	(.state == "needs_login" and ((.problem.code // "login_expired") | IN("login_expired", "removed", "logged_out", "needs_auth")))
+	or .problem.code == "expired")' >/dev/null 2>&1; then
+	echo 1<>/run/nardeboon-sign-in
+fi

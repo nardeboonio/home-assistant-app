@@ -1,0 +1,35 @@
+name: Nardeboon
+version: "0.1.82"
+slug: nardeboon
+description: Reach Home Assistant, and the rest of your home, from anywhere
+url: https://github.com/nardeboonio/home-assistant-app
+image: ghcr.io/nardeboonio/home-assistant-app
+arch:
+  - aarch64
+  - amd64
+startup: services
+timeout: 30
+host_network: true
+privileged:
+  - NET_ADMIN
+devices:
+  - /dev/net/tun
+supervisor_api_tcp: false
+ingress: true
+ingress_port: 0
+panel_icon: mdi:lan-connect
+backup_exclude:
+  - "releases/**"
+options:
+  home_network: false
+  exit_node: false
+  accept_routes: false
+schema:
+  home_network: bool
+  exit_node: bool
+  accept_routes: bool
+  more_networks:
+    - "match(^(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)/(?:3[0-2]|[12]?\\d)$|^[0-9a-fA-F:]*:[0-9a-fA-F:]*/(?:12[0-8]|1[01]\\d|[1-9]?\\d)$)?"
+  device_name: "match(^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$)?"
+  auth_key: password?
+  log_level: list(debug|info|warn|error)?
