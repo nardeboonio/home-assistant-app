@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.83
+
+- Nardeboon 0.1.83: [release notes](https://github.com/nardeboonio/nardeboon/releases/tag/v0.1.83).
+
 ## 0.1.82.1
 
 - Nardeboon's own logo on the app's page.

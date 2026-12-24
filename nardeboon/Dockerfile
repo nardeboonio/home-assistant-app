@@ -4,7 +4,7 @@
 # as they are in Nardeboon's own image, with a start script and a small page.
 # The workflow keeps NB_VERSION at the latest stable release.
 
-ARG NB_VERSION=0.1.82
+ARG NB_VERSION=0.1.83
 
 FROM ghcr.io/nardeboonio/nardeboon:${NB_VERSION} AS nardeboon
 
